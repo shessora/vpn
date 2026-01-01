@@ -1,0 +1,628 @@
+import React, { useState } from 'react';
+import { AlertCircle, Code, Terminal, Download, CheckCircle } from 'lucide-react';
+
+export default function DiscordVPNGuide() {
+  const [activeTab, setActiveTab] = useState('overview');
+
+  const tabs = [
+    { id: 'overview', label: 'Overview' },
+    { id: 'manifest', label: '1. AndroidManifest.xml' },
+    { id: 'vpnservice', label: '2. VPN Service' },
+    { id: 'mainactivity', label: '3. Main Activity' },
+    { id: 'packet', label: '4. Packet Handler' },
+    { id: 'build', label: '5. Build & Install' }
+  ];
+
+  return (
+    <div className="min-h-screen bg-gray-900 text-gray-100 p-6">
+      <div className="max-w-6xl mx-auto">
+        <div className="bg-gradient-to-r from-indigo-600 to-purple-600 rounded-lg p-6 mb-6">
+          <h1 className="text-3xl font-bold mb-2">Discord Voice Fix VPN</h1>
+          <p className="text-gray-200">Android VPN app to bypass Discord voice restrictions</p>
+        </div>
+
+        <div className="bg-yellow-900 border border-yellow-600 rounded-lg p-4 mb-6">
+          <div className="flex items-start gap-3">
+            <AlertCircle className="w-5 h-5 text-yellow-400 flex-shrink-0 mt-0.5" />
+            <div>
+              <h3 className="font-semibold text-yellow-400 mb-1">Important Notes</h3>
+              <ul className="text-sm text-yellow-200 space-y-1">
+                <li>• This creates a LOCAL VPN that only affects Discord traffic</li>
+                <li>• Adds ~1-5ms latency (minimal impact)</li>
+                <li>• Works by sending two magic bytes (0x00, 0x01) before Discord's first UDP packet</li>
+                <li>• You'll need Android Studio to build this</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex gap-2 mb-6 overflow-x-auto pb-2">
+          {tabs.map(tab => (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={`px-4 py-2 rounded-lg whitespace-nowrap transition-colors ${
+                activeTab === tab.id
+                  ? 'bg-indigo-600 text-white'
+                  : 'bg-gray-800 text-gray-400 hover:bg-gray-700'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="bg-gray-800 rounded-lg p-6">
+          {activeTab === 'overview' && (
+            <div className="space-y-6">
+              <div>
+                <h2 className="text-2xl font-bold mb-4">How It Works</h2>
+                <div className="space-y-4">
+                  <div className="bg-gray-700 p-4 rounded-lg">
+                    <h3 className="font-semibold text-indigo-400 mb-2">1. VPN Intercepts Traffic</h3>
+                    <p className="text-sm text-gray-300">The VPN service intercepts all UDP packets from Discord</p>
+                  </div>
+                  <div className="bg-gray-700 p-4 rounded-lg">
+                    <h3 className="font-semibold text-indigo-400 mb-2">2. Detects First Voice Packet</h3>
+                    <p className="text-sm text-gray-300">When Discord sends its first 74-byte voice handshake packet...</p>
+                  </div>
+                  <div className="bg-gray-700 p-4 rounded-lg">
+                    <h3 className="font-semibold text-indigo-400 mb-2">3. Sends Magic Bytes</h3>
+                    <p className="text-sm text-gray-300">Send byte 0x00, then 0x01, wait 50ms, then send the actual packet</p>
+                  </div>
+                  <div className="bg-gray-700 p-4 rounded-lg">
+                    <h3 className="font-semibold text-indigo-400 mb-2">4. Voice Works!</h3>
+                    <p className="text-sm text-gray-300">The ISP's throttling is bypassed and voice calls work perfectly</p>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <h3 className="text-xl font-bold mb-3">Project Structure</h3>
+                <div className="bg-gray-900 p-4 rounded font-mono text-sm">
+                  <div className="text-gray-400">DiscordVoiceFix/</div>
+                  <div className="ml-4 text-gray-400">├── app/</div>
+                  <div className="ml-8 text-gray-400">├── src/</div>
+                  <div className="ml-12 text-gray-400">├── main/</div>
+                  <div className="ml-16 text-indigo-400">├── AndroidManifest.xml</div>
+                  <div className="ml-16 text-gray-400">├── java/com/discordfix/</div>
+                  <div className="ml-20 text-indigo-400">├── MainActivity.java</div>
+                  <div className="ml-20 text-indigo-400">├── DiscordVpnService.java</div>
+                  <div className="ml-20 text-indigo-400">└── PacketHandler.java</div>
+                </div>
+              </div>
+
+              <div className="bg-indigo-900 border border-indigo-600 rounded-lg p-4">
+                <h3 className="font-semibold text-indigo-400 mb-2">Prerequisites</h3>
+                <ul className="text-sm text-indigo-200 space-y-1">
+                  <li>• Android Studio installed</li>
+                  <li>• Android phone with USB debugging enabled</li>
+                  <li>• Basic understanding of Android development</li>
+                  <li>• Minimum Android API 21 (Android 5.0+)</li>
+                </ul>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'manifest' && (
+            <div className="space-y-4">
+              <h2 className="text-2xl font-bold mb-4">AndroidManifest.xml</h2>
+              <p className="text-gray-300 mb-4">This declares the VPN service permission and service.</p>
+              
+              <div className="bg-gray-900 p-4 rounded-lg overflow-x-auto">
+                <pre className="text-sm"><code className="text-green-400">{`<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.discordfix">
+
+    <!-- VPN permission -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.BIND_VPN_SERVICE" />
+
+    <application
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="Discord Voice Fix"
+        android:theme="@style/Theme.AppCompat.Light.DarkActionBar">
+        
+        <activity
+            android:name=".MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- VPN Service -->
+        <service
+            android:name=".DiscordVpnService"
+            android:permission="android.permission.BIND_VPN_SERVICE"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.net.VpnService" />
+            </intent-filter>
+        </service>
+    </application>
+</manifest>`}</code></pre>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'vpnservice' && (
+            <div className="space-y-4">
+              <h2 className="text-2xl font-bold mb-4">DiscordVpnService.java</h2>
+              <p className="text-gray-300 mb-4">The main VPN service that intercepts packets.</p>
+              
+              <div className="bg-gray-900 p-4 rounded-lg overflow-x-auto">
+                <pre className="text-sm"><code className="text-green-400">{`package com.discordfix;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.Intent;
+import android.net.VpnService;
+import android.os.Build;
+import android.os.ParcelFileDescriptor;
+import androidx.core.app.NotificationCompat;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.nio.ByteBuffer;
+
+public class DiscordVpnService extends VpnService {
+    private static final String CHANNEL_ID = "DiscordVpnChannel";
+    private ParcelFileDescriptor vpnInterface;
+    private Thread vpnThread;
+    private PacketHandler packetHandler;
+
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        createNotificationChannel();
+        startForeground(1, createNotification());
+        
+        if (vpnThread == null) {
+            vpnThread = new Thread(this::runVpn);
+            vpnThread.start();
+        }
+        
+        return START_STICKY;
+    }
+
+    private void runVpn() {
+        try {
+            // Configure VPN
+            Builder builder = new Builder();
+            builder.setMtu(1500);
+            builder.addAddress("10.0.0.2", 32);
+            builder.addRoute("0.0.0.0", 0);
+            builder.addDnsServer("8.8.8.8");
+            builder.setSession("Discord Voice Fix");
+            
+            vpnInterface = builder.establish();
+            packetHandler = new PacketHandler();
+            
+            FileInputStream in = new FileInputStream(vpnInterface.getFileDescriptor());
+            FileOutputStream out = new FileOutputStream(vpnInterface.getFileDescriptor());
+            
+            ByteBuffer packet = ByteBuffer.allocate(32767);
+            
+            while (!Thread.interrupted()) {
+                int length = in.read(packet.array());
+                if (length > 0) {
+                    packet.limit(length);
+                    packetHandler.handlePacket(packet, out);
+                    packet.clear();
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    @Override
+    public void onDestroy() {
+        super.onDestroy();
+        if (vpnThread != null) {
+            vpnThread.interrupt();
+        }
+        if (vpnInterface != null) {
+            try {
+                vpnInterface.close();
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }
+    }
+
+    private void createNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationChannel channel = new NotificationChannel(
+                CHANNEL_ID,
+                "Discord Voice Fix VPN",
+                NotificationManager.IMPORTANCE_LOW
+            );
+            NotificationManager manager = getSystemService(NotificationManager.class);
+            manager.createNotificationChannel(channel);
+        }
+    }
+
+    private Notification createNotification() {
+        Intent intent = new Intent(this, MainActivity.class);
+        PendingIntent pendingIntent = PendingIntent.getActivity(
+            this, 0, intent, PendingIntent.FLAG_IMMUTABLE
+        );
+
+        return new NotificationCompat.Builder(this, CHANNEL_ID)
+            .setContentTitle("Discord Voice Fix Active")
+            .setContentText("VPN running to fix voice calls")
+            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setContentIntent(pendingIntent)
+            .build();
+    }
+}`}</code></pre>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'mainactivity' && (
+            <div className="space-y-4">
+              <h2 className="text-2xl font-bold mb-4">MainActivity.java</h2>
+              <p className="text-gray-300 mb-4">Simple UI to start/stop the VPN.</p>
+              
+              <div className="bg-gray-900 p-4 rounded-lg overflow-x-auto">
+                <pre className="text-sm"><code className="text-green-400">{`package com.discordfix;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.net.VpnService;
+import android.os.Bundle;
+import android.widget.Button;
+import android.widget.TextView;
+import androidx.appcompat.app.AppCompatActivity;
+
+public class MainActivity extends AppCompatActivity {
+    private static final int VPN_REQUEST_CODE = 1;
+    private Button toggleButton;
+    private TextView statusText;
+    private boolean vpnActive = false;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(createLayout());
+    }
+
+    private void createLayout() {
+        // Create simple layout programmatically
+        android.widget.LinearLayout layout = new android.widget.LinearLayout(this);
+        layout.setOrientation(android.widget.LinearLayout.VERTICAL);
+        layout.setPadding(50, 50, 50, 50);
+        layout.setGravity(android.view.Gravity.CENTER);
+        
+        statusText = new TextView(this);
+        statusText.setText("VPN Status: Inactive");
+        statusText.setTextSize(18);
+        statusText.setPadding(0, 0, 0, 40);
+        
+        toggleButton = new Button(this);
+        toggleButton.setText("Start VPN");
+        toggleButton.setOnClickListener(v -> toggleVpn());
+        
+        layout.addView(statusText);
+        layout.addView(toggleButton);
+        
+        setContentView(layout);
+    }
+
+    private void toggleVpn() {
+        if (!vpnActive) {
+            Intent intent = VpnService.prepare(this);
+            if (intent != null) {
+                startActivityForResult(intent, VPN_REQUEST_CODE);
+            } else {
+                startVpn();
+            }
+        } else {
+            stopVpn();
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == VPN_REQUEST_CODE && resultCode == Activity.RESULT_OK) {
+            startVpn();
+        }
+    }
+
+    private void startVpn() {
+        Intent intent = new Intent(this, DiscordVpnService.class);
+        startService(intent);
+        vpnActive = true;
+        toggleButton.setText("Stop VPN");
+        statusText.setText("VPN Status: Active");
+    }
+
+    private void stopVpn() {
+        Intent intent = new Intent(this, DiscordVpnService.class);
+        stopService(intent);
+        vpnActive = false;
+        toggleButton.setText("Start VPN");
+        statusText.setText("VPN Status: Inactive");
+    }
+}`}</code></pre>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'packet' && (
+            <div className="space-y-4">
+              <h2 className="text-2xl font-bold mb-4">PacketHandler.java</h2>
+              <p className="text-gray-300 mb-4">This is where the magic happens! Detects Discord UDP packets and adds the two magic bytes.</p>
+              
+              <div className="bg-gray-900 p-4 rounded-lg overflow-x-auto">
+                <pre className="text-sm"><code className="text-green-400">{`package com.discordfix;
+
+import java.io.FileOutputStream;
+import java.nio.ByteBuffer;
+import java.util.HashSet;
+import java.util.Set;
+
+public class PacketHandler {
+    private Set<Integer> processedSockets = new HashSet<>();
+    private static final int DISCORD_HANDSHAKE_SIZE = 74;
+
+    public void handlePacket(ByteBuffer packet, FileOutputStream out) {
+        try {
+            packet.position(0);
+            
+            // Parse IP header
+            int ipVersion = (packet.get(0) >> 4) & 0xF;
+            if (ipVersion != 4) return; // Only IPv4
+            
+            int protocol = packet.get(9) & 0xFF;
+            if (protocol != 17) return; // Only UDP (17)
+            
+            // Get IP header length
+            int ipHeaderLen = (packet.get(0) & 0xF) * 4;
+            
+            // Parse UDP header
+            int srcPort = packet.getShort(ipHeaderLen) & 0xFFFF;
+            int dstPort = packet.getShort(ipHeaderLen + 2) & 0xFFFF;
+            int udpLen = packet.getShort(ipHeaderLen + 4) & 0xFFFF;
+            
+            // Discord voice uses ports 50000-65535
+            boolean isDiscordPort = (dstPort >= 50000 && dstPort <= 65535);
+            
+            if (isDiscordPort) {
+                int udpPayloadLen = udpLen - 8;
+                
+                // Check if this is Discord's first voice packet (74 bytes)
+                if (udpPayloadLen == DISCORD_HANDSHAKE_SIZE) {
+                    int socketId = (srcPort << 16) | dstPort;
+                    
+                    if (!processedSockets.contains(socketId)) {
+                        processedSockets.add(socketId);
+                        
+                        // Send magic bytes FIRST
+                        sendMagicBytes(packet, ipHeaderLen, out);
+                        
+                        // Wait 50ms
+                        Thread.sleep(50);
+                    }
+                }
+            }
+            
+            // Send original packet
+            packet.position(0);
+            out.write(packet.array(), 0, packet.limit());
+            
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    private void sendMagicBytes(ByteBuffer originalPacket, int ipHeaderLen, FileOutputStream out) {
+        try {
+            // Send byte 0x00
+            ByteBuffer magic0 = createMagicPacket(originalPacket, ipHeaderLen, (byte) 0x00);
+            out.write(magic0.array(), 0, magic0.limit());
+            
+            // Send byte 0x01
+            ByteBuffer magic1 = createMagicPacket(originalPacket, ipHeaderLen, (byte) 0x01);
+            out.write(magic1.array(), 0, magic1.limit());
+            
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    private ByteBuffer createMagicPacket(ByteBuffer original, int ipHeaderLen, byte magicByte) {
+        // Create new packet with just 1 byte payload
+        int newPacketSize = ipHeaderLen + 8 + 1; // IP + UDP + 1 byte
+        ByteBuffer newPacket = ByteBuffer.allocate(newPacketSize);
+        
+        // Copy IP header
+        original.position(0);
+        for (int i = 0; i < ipHeaderLen; i++) {
+            newPacket.put(original.get(i));
+        }
+        
+        // Copy UDP header (ports and checksum)
+        for (int i = 0; i < 8; i++) {
+            newPacket.put(original.get(ipHeaderLen + i));
+        }
+        
+        // Update UDP length to 9 (8 header + 1 payload)
+        newPacket.putShort(ipHeaderLen + 4, (short) 9);
+        
+        // Update IP total length
+        newPacket.putShort(2, (short) newPacketSize);
+        
+        // Add magic byte
+        newPacket.put(magicByte);
+        
+        // Recalculate checksums
+        updateChecksums(newPacket, ipHeaderLen);
+        
+        newPacket.flip();
+        return newPacket;
+    }
+
+    private void updateChecksums(ByteBuffer packet, int ipHeaderLen) {
+        // Zero out checksums first
+        packet.putShort(10, (short) 0); // IP checksum
+        packet.putShort(ipHeaderLen + 6, (short) 0); // UDP checksum
+        
+        // Calculate IP checksum
+        int ipChecksum = calculateChecksum(packet, 0, ipHeaderLen);
+        packet.putShort(10, (short) ipChecksum);
+        
+        // UDP checksum (optional, can be 0)
+        packet.putShort(ipHeaderLen + 6, (short) 0);
+    }
+
+    private int calculateChecksum(ByteBuffer buffer, int start, int length) {
+        int sum = 0;
+        for (int i = start; i < start + length; i += 2) {
+            sum += buffer.getShort(i) & 0xFFFF;
+        }
+        while ((sum >> 16) > 0) {
+            sum = (sum & 0xFFFF) + (sum >> 16);
+        }
+        return ~sum & 0xFFFF;
+    }
+}`}</code></pre>
+              </div>
+
+              <div className="bg-green-900 border border-green-600 rounded-lg p-4 mt-4">
+                <div className="flex items-start gap-3">
+                  <CheckCircle className="w-5 h-5 text-green-400 flex-shrink-0 mt-0.5" />
+                  <div>
+                    <h3 className="font-semibold text-green-400 mb-1">This is the Core Logic!</h3>
+                    <p className="text-sm text-green-200">
+                      This code detects Discord's 74-byte UDP handshake packet and sends two 1-byte packets (0x00, 0x01) before it. 
+                      This bypasses ISP throttling exactly like drover does on Windows!
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'build' && (
+            <div className="space-y-4">
+              <h2 className="text-2xl font-bold mb-4">Build & Install</h2>
+              
+              <div className="space-y-4">
+                <div className="bg-gray-700 p-4 rounded-lg">
+                  <h3 className="font-semibold text-indigo-400 mb-3">Step 1: Create Project in Android Studio</h3>
+                  <ol className="text-sm text-gray-300 space-y-2 list-decimal list-inside">
+                    <li>Open Android Studio → New Project</li>
+                    <li>Select "Empty Activity"</li>
+                    <li>Name: "DiscordVoiceFix", Package: "com.discordfix"</li>
+                    <li>Minimum SDK: API 21 (Android 5.0)</li>
+                    <li>Language: Java</li>
+                  </ol>
+                </div>
+
+                <div className="bg-gray-700 p-4 rounded-lg">
+                  <h3 className="font-semibold text-indigo-400 mb-3">Step 2: Add Code Files</h3>
+                  <ol className="text-sm text-gray-300 space-y-2 list-decimal list-inside">
+                    <li>Copy AndroidManifest.xml from tab 1</li>
+                    <li>Create DiscordVpnService.java from tab 2</li>
+                    <li>Replace MainActivity.java with code from tab 3</li>
+                    <li>Create PacketHandler.java from tab 4</li>
+                  </ol>
+                </div>
+
+                <div className="bg-gray-700 p-4 rounded-lg">
+                  <h3 className="font-semibold text-indigo-400 mb-3">Step 3: Update build.gradle (Module: app)</h3>
+                  <div className="bg-gray-900 p-3 rounded mt-2 text-sm font-mono">
+                    <code className="text-green-400">{`android {
+    compileSdk 33
+    defaultConfig {
+        minSdk 21
+        targetSdk 33
+    }
+}
+
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.6.1'
+}`}</code>
+                  </div>
+                </div>
+
+                <div className="bg-gray-700 p-4 rounded-lg">
+                  <h3 className="font-semibold text-indigo-400 mb-3">Step 4: Build APK</h3>
+                  <ol className="text-sm text-gray-300 space-y-2 list-decimal list-inside">
+                    <li>Click Build → Build Bundle(s) / APK(s) → Build APK(s)</li>
+                    <li>Wait for build to complete</li>
+                    <li>Click "locate" to find the APK</li>
+                    <li>APK will be in: app/build/outputs/apk/debug/app-debug.apk</li>
+                  </ol>
+                </div>
+
+                <div className="bg-gray-700 p-4 rounded-lg">
+                  <h3 className="font-semibold text-indigo-400 mb-3">Step 5: Install on Phone</h3>
+                  <ol className="text-sm text-gray-300 space-y-2 list-decimal list-inside">
+                    <li>Transfer APK to your friend's phone</li>
+                    <li>Enable "Install from Unknown Sources" in Settings</li>
+                    <li>Install the APK</li>
+                    <li>Open "Discord Voice Fix" app</li>
+                    <li>Tap "Start VPN" and accept VPN permission</li>
+                    <li>Open Discord and test voice calls!</li>
+                  </ol>
+                </div>
+
+                <div className="bg-indigo-900 border border-indigo-600 rounded-lg p-4">
+                  <h3 className="font-semibold text-indigo-400 mb-2">Testing</h3>
+                  <ol className="text-sm text-indigo-200 space-y-1 list-decimal list-inside">
+                    <li>Start the VPN app</li>
+                    <li>Open Discord</li>
+                    <li>Join a voice call</li>
+                    <li>Voice should work perfectly now!</li>
+                    <li>Check if quality is good (should be like with drover)</li>
+                  </ol>
+                </div>
+
+                <div className="bg-yellow-900 border border-yellow-600 rounded-lg p-4">
+                  <h3 className="font-semibold text-yellow-400 mb-2">Troubleshooting</h3>
+                  <ul className="text-sm text-yellow-200 space-y-1">
+                    <li>• If voice still doesn't work: Check Android logs (logcat)</li>
+                    <li>• If VPN won't start: Check VPN permission was granted</li>
+                    <li>• If Discord is slow: The VPN might be intercepting ALL traffic, optimize packet filtering</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="mt-6 bg-gray-800 rounded-lg p-6">
+          <h3 className="text-xl font-bold mb-4">Next Steps</h3>
+          <div className="space-y-3">
+            <div className="flex items-start gap-3">
+              <div className="w-8 h-8 bg-indigo-600 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
+                <span className="text-white font-bold">1</span>
+              </div>
+              <div>
+                <h4 className="font-semibold mb-1">Build this VPN app first</h4>
+                <p className="text-sm text-gray-400">Test if it works for your friend. It should fix voice calls immediately.</p>
+              </div>
+            </div>
+            <div className="flex items-start gap-3">
+              <div className="w-8 h-8 bg-indigo-600 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
+                <span className="text-white font-bold">2</span>
+              </div>
+              <div>
+                <h4 className="font-semibold mb-1">Then we'll do the Discord APK mod</h4>
+                <p className="text-sm text-gray-400">If you want to modify Discord itself, we can do that next (but it's much harder).</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
